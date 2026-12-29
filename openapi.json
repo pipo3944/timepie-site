@@ -1,0 +1,890 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Timepie API",
+    "version": "1.0.0",
+    "summary": "Timepie に記録した月ごとの稼働明細を取得する API",
+    "description": "iPhone アプリ Timepie に記録した、1か月分の稼働明細を取得します。利用には Timepie Pro と、クラウドへの保存が必要です。\n\n取得できるのは、日本時間の今月と過去3か月です。1日30回まで取得できます（AI からの取得と合わせた回数で、計算に失敗した場合も含みます。毎日午前9時（日本時間）にリセットされます）。",
+    "contact": {
+      "name": "Timepie サポート",
+      "url": "https://pipo3944.github.io/timepie-site/support.html",
+      "email": "timepie.app@gmail.com"
+    }
+  },
+  "externalDocs": {
+    "description": "AI 連携の手順",
+    "url": "https://pipo3944.github.io/timepie-site/ai.html"
+  },
+  "servers": [
+    {
+      "url": "https://timepie-b009e.web.app"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "明細",
+      "description": "月ごとの稼働明細"
+    }
+  ],
+  "paths": {
+    "/v1/statements/{month}": {
+      "get": {
+        "operationId": "getMonthlyStatement",
+        "tags": [
+          "明細"
+        ],
+        "summary": "1か月分の稼働明細を取得",
+        "description": "請求に使えるかどうかは status で判定してください。金額は計算し直さず、amounts・totals の値をそのまま使ってください。",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "description": "取得する月（yyyy-mm）。",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            },
+            "example": "2026-11"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "明細。まだ請求に使えない月も 200 で返り、status が notReady になります。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "月の指定が正しくないか、明細を計算できません。",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "invalid_month",
+                        "month_out_of_range",
+                        "no_cloud_data",
+                        "update_required",
+                        "data_too_large"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API キーを確認できません。",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "invalid_credential",
+                        "credential_expired",
+                        "credential_revoked",
+                        "account_deleted"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Timepie Pro の購入を確認できません。",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "pro_required"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "1日の取得回数の上限に達しました。混み合っているときなどは、code のないエラー（application/problem+json ではない応答）が返ることがあります。その場合は、時間をおいてお試しください。",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "回数がリセットされるまでの秒数。",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "サーバーで問題が発生しました。混み合っているときなどは、code のないエラー（application/problem+json ではない応答）が返ることがあります。その場合は、時間をおいてお試しください。",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "internal_error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "一時的に利用できません。Retry-After の秒数だけ待ってから、1回だけ再試行してください。",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "service_unavailable"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "再試行するまでに待つ秒数。",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Timepie の［設定］›［AI 連携］で発行した API キー（tpk_ から始まる文字列）。URL には含めないでください。URL に含めて送信すると、安全のため API キー自体が無効になり、再発行が必要になります。"
+      }
+    },
+    "schemas": {
+      "Statement": {
+        "type": "object",
+        "description": "1か月分の稼働明細。値がない項目は省かれず、null になります。v1 では項目が増えることはありますが、名前・意味・単位は変わりません。",
+        "required": [
+          "apiVersion",
+          "month",
+          "status",
+          "monthReasons",
+          "generatedAt",
+          "dataAsOf",
+          "timeZone",
+          "issuer",
+          "totals",
+          "changedSinceLastFetch",
+          "lastFetch",
+          "notIncluded",
+          "notices",
+          "clients"
+        ],
+        "properties": {
+          "apiVersion": {
+            "const": 1,
+            "description": "いつも 1。"
+          },
+          "month": {
+            "type": "string",
+            "description": "明細の月（yyyy-mm）。",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status",
+            "description": "月全体の状態。notReady の月でも、status が ready のクライアントの金額は clients にあります。"
+          },
+          "monthReasons": {
+            "type": "array",
+            "description": "月全体が notReady の理由。同じ理由は clients[].reasons にも入ります。クライアントごとの理由だけで notReady の月は、空になります。clients が空の月は、理由がここにしかありません。",
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            }
+          },
+          "generatedAt": {
+            "type": "string",
+            "description": "この応答を作成した日時（日本時間）。",
+            "format": "date-time"
+          },
+          "dataAsOf": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "計算に使ったクラウドの記録が、最後に更新された日時（日本時間）。記録が1件もなければ null。",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "generatedAt・dataAsOf・exportedAt・fetchedAt のタイムゾーン（Asia/Tokyo）。"
+          },
+          "issuer": {
+            "$ref": "#/components/schemas/Issuer"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "全クライアントの合計。月の status が ready のときだけ入ります。"
+          },
+          "changedSinceLastFetch": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "この API キーで前回この月の合計を取得したときから、月の合計か、その内訳（小計・消費税）が変わったか。null は「比較できない」という意味で、「変わっていない」ではありません（この API キーで初めて取得した月と、notReady の月）。"
+          },
+          "lastFetch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastFetch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "この API キーで前回この月の合計を取得したときの日時と金額。ログインで連携した AI での取得や、以前の API キーでの取得は含みません。この API キーで取得したことがなければ null（再発行すると null に戻ります）。"
+          },
+          "notIncluded": {
+            "type": "array",
+            "description": "この明細に含まれない項目の名前（振込先・支払期日など）。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notices": {
+            "type": "array",
+            "description": "利用者に伝える注意事項。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "clients": {
+            "type": "array",
+            "description": "この月に記録または明細の出力があるクライアント。",
+            "items": {
+              "$ref": "#/components/schemas/Client"
+            }
+          }
+        }
+      },
+      "Status": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "notReady"
+        ],
+        "description": "ready は請求に使えます。notReady はまだ使えません（理由は reasons）。"
+      },
+      "Issuer": {
+        "type": "object",
+        "description": "発行者情報。Timepie で入力していない項目は null。",
+        "required": [
+          "name",
+          "registrationNumber",
+          "address",
+          "email"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "氏名または屋号。"
+          },
+          "registrationNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "登録番号。"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "住所。"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "メールアドレス。"
+          }
+        }
+      },
+      "Amounts": {
+        "type": "object",
+        "description": "金額（円の整数）。",
+        "required": [
+          "subtotal",
+          "tax",
+          "total"
+        ],
+        "properties": {
+          "subtotal": {
+            "type": "integer",
+            "description": "小計（税抜）。"
+          },
+          "tax": {
+            "type": "integer",
+            "description": "消費税。"
+          },
+          "total": {
+            "type": "integer",
+            "description": "合計（税込）。"
+          }
+        }
+      },
+      "LastFetch": {
+        "type": "object",
+        "description": "前回の取得。",
+        "required": [
+          "fetchedAt",
+          "totals"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "string",
+            "description": "取得した日時（日本時間）。同じ金額の取得は1時間までまとめて記録するため、最後に取得した正確な時刻とは限りません。",
+            "format": "date-time"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Amounts"
+          }
+        }
+      },
+      "Client": {
+        "type": "object",
+        "description": "クライアント1件の明細。status が notReady のときは、amounts・rateGroups・lines が null になります。",
+        "required": [
+          "id",
+          "name",
+          "addressee",
+          "honorific",
+          "status",
+          "reasons",
+          "tax",
+          "rounding",
+          "amounts",
+          "rateGroups",
+          "lines",
+          "exported"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "クライアントの ID。",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "クライアント名。"
+          },
+          "addressee": {
+            "type": "string",
+            "description": "宛名。Timepie で設定していなければ、クライアント名と同じ。"
+          },
+          "honorific": {
+            "type": "string",
+            "description": "敬称（御中・様）。"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "reasons": {
+            "type": "array",
+            "description": "notReady の理由（月全体の理由を含みます）。ready なら空。",
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            }
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tax"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "この月の税の設定。設定がなければ null。"
+          },
+          "rounding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rounding"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "この月の丸めの設定。設定がなければ null。"
+          },
+          "amounts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "請求する金額。計算し直さず、この値をそのまま使ってください。"
+          },
+          "rateGroups": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "時給ごとの時間。",
+            "items": {
+              "$ref": "#/components/schemas/RateGroup"
+            }
+          },
+          "lines": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "記録の一覧（開始日時の順）。",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "exported": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Exported"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Timepie でこの月の明細を最後に出力したときの日時と金額。出力していなければ null。"
+          }
+        }
+      },
+      "Tax": {
+        "type": "object",
+        "description": "税の設定。",
+        "required": [
+          "basis",
+          "ratePercent"
+        ],
+        "properties": {
+          "basis": {
+            "type": "string",
+            "description": "時給が税抜（exclusive）か税込（inclusive）か。",
+            "enum": [
+              "exclusive",
+              "inclusive"
+            ]
+          },
+          "ratePercent": {
+            "type": "integer",
+            "description": "税率（%）。"
+          }
+        }
+      },
+      "Rounding": {
+        "type": "object",
+        "description": "丸めの設定。",
+        "required": [
+          "unitMinutes",
+          "mode",
+          "scope"
+        ],
+        "properties": {
+          "unitMinutes": {
+            "type": "integer",
+            "description": "丸めの単位（分）。"
+          },
+          "mode": {
+            "type": "string",
+            "description": "切り捨て（down）・四捨五入（nearest）・切り上げ（up）。",
+            "enum": [
+              "down",
+              "nearest",
+              "up"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "description": "丸める単位。計測ごと（session）・日ごと（day）・月合計（month）。",
+            "enum": [
+              "session",
+              "day",
+              "month"
+            ]
+          }
+        }
+      },
+      "RateGroup": {
+        "type": "object",
+        "description": "時給ごとの時間。端数は全体を合計してから処理するため、ここから金額を計算し直すと amounts と合わないことがあります。",
+        "required": [
+          "yenPerHour",
+          "netMinutes",
+          "billedMinutes"
+        ],
+        "properties": {
+          "yenPerHour": {
+            "type": "integer",
+            "description": "時給（円）。"
+          },
+          "netMinutes": {
+            "type": "integer",
+            "description": "休憩を除いた時間（分。丸める前）。"
+          },
+          "billedMinutes": {
+            "type": "integer",
+            "description": "請求する時間（分。丸めたあと）。"
+          }
+        }
+      },
+      "Line": {
+        "type": "object",
+        "description": "記録1件。",
+        "required": [
+          "id",
+          "day",
+          "start",
+          "end",
+          "timeZone",
+          "breakMinutes",
+          "netMinutes",
+          "billedMinutes",
+          "yenPerHour"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "記録の ID。",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "description": "開始した日。",
+            "format": "date"
+          },
+          "start": {
+            "type": "string",
+            "description": "開始日時。",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "description": "終了日時。",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "start・end のタイムゾーン（記録したときのもの）。"
+          },
+          "breakMinutes": {
+            "type": "integer",
+            "description": "休憩（分）。"
+          },
+          "netMinutes": {
+            "type": "integer",
+            "description": "休憩を除いた時間（分。丸める前）。"
+          },
+          "billedMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "請求する時間（分）。丸める単位が「日ごと」「月合計」のときは、記録ごとには決まらないため null。"
+          },
+          "yenPerHour": {
+            "type": "integer",
+            "description": "時給（円）。"
+          }
+        }
+      },
+      "Exported": {
+        "type": "object",
+        "description": "明細の出力。",
+        "required": [
+          "exportedAt",
+          "subtotal",
+          "tax",
+          "total"
+        ],
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "description": "出力した日時（日本時間）。",
+            "format": "date-time"
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "小計（税抜）。"
+          },
+          "tax": {
+            "type": "integer",
+            "description": "消費税。"
+          },
+          "total": {
+            "type": "integer",
+            "description": "合計（税込）。"
+          }
+        }
+      },
+      "Reason": {
+        "type": "object",
+        "description": "notReady の理由。どの理由でも項目はすべてあり、当てはまらない項目は null になります。",
+        "required": [
+          "code",
+          "message",
+          "appLink",
+          "count",
+          "sessions",
+          "readyAt",
+          "timeZone",
+          "exportedAmounts",
+          "currentAmounts"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "理由の種類：month_not_ended（月が終わっていない）・running（計測中の記録がある）・needs_review（確認が必要な記録がある）・blocking_issue（時給の設定漏れや時刻の誤りがある）・changed_since_export（明細を出力したあとに、金額が変わった、または記録がなくなった）・unreadable_documents（読み込めない記録がある）・amount_out_of_range（金額が大きすぎる）。今後増えることがあります。ここに記載のない code も、notReady の理由として扱ってください。"
+          },
+          "message": {
+            "type": "string",
+            "description": "何が起きていて、どうすればよいか。利用者にそのまま伝えられる文です。changed_since_export では、どちらの金額で請求するかを選べる場合と、出力済みの明細を請求に使えない場合があるため、この文の案内を優先してください。"
+          },
+          "appLink": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Timepie の該当する画面を開くリンク（timepie://…）。"
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "該当する記録の件数。"
+          },
+          "sessions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "該当する記録（先頭の20件まで）。",
+            "items": {
+              "$ref": "#/components/schemas/ReasonSession"
+            }
+          },
+          "readyAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "month_not_ended のとき：この日時を過ぎると ready になる可能性があります。",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "readyAt のタイムゾーン。"
+          },
+          "exportedAmounts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "changed_since_export のとき：出力したときの金額。"
+          },
+          "currentAmounts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Amounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "changed_since_export のとき：現在の金額。ほかの理由もあるときは、まだ決まらないため null。"
+          }
+        }
+      },
+      "ReasonSession": {
+        "type": "object",
+        "description": "理由に該当する記録。",
+        "required": [
+          "id",
+          "day",
+          "start",
+          "timeZone",
+          "duplicateMonths",
+          "appLink"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "記録の ID。",
+            "format": "uuid"
+          },
+          "day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "開始した日。",
+            "format": "date"
+          },
+          "start": {
+            "type": "string",
+            "description": "開始日時。",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "start のタイムゾーン。"
+          },
+          "duplicateMonths": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "同じ時間の記録がほかの月にもあるとき、その月（yyyy-mm）。",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          "appLink": {
+            "type": "string",
+            "description": "Timepie でこの記録を開くリンク。"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "エラー（RFC 9457）。種類は文ではなく code で判定してください。",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "いつも about:blank。"
+          },
+          "title": {
+            "type": "string",
+            "description": "エラーの種類ごとに決まった短い文。"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP のステータスコード。"
+          },
+          "code": {
+            "type": "string",
+            "description": "エラーの種類。"
+          },
+          "detail": {
+            "type": "string",
+            "description": "利用者にそのまま伝えられる文。ないときは title を使ってください。"
+          },
+          "availableMonths": {
+            "type": "array",
+            "description": "month_out_of_range のとき：取得できる月（古い順）。",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

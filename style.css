@@ -21,7 +21,7 @@ li+li{margin-top:4px}
 .hero{text-align:center;padding:24px 0 8px}
 .hero img{width:120px;height:120px;margin-bottom:18px}
 .hero h1{font-size:34px}
-.hero .lead{font-size:18px;color:var(--sub);margin-top:6px}
+.hero .lead{text-wrap:balance;word-break:auto-phrase;font-size:18px;color:var(--sub);margin-top:6px}
 .feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;margin-top:34px}
 .feat{background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:16px;padding:16px 18px}
 .feat b{display:block;font-size:15.5px;margin-bottom:2px}
@@ -30,3 +30,10 @@ li+li{margin-top:4px}
 .box{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px}
 footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap}
 footer a{color:var(--sub)}
+
+ul+p,table+p{margin-top:12px}
+h1+.meta{margin-bottom:18px}
+table{border-collapse:collapse;width:100%;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px 10px 0;text-align:left;vertical-align:top;font-size:14.5px;line-height:1.7}
+th{color:var(--sub);font-weight:700}
+.policy th:first-child{width:36%}

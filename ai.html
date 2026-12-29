@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 連携の手順 — Timepie</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="ai.css"><script type="module" src="ai.js"></script></head>
+<body><div class="wrap">
+<nav><a href="./"><img src="icon.svg" alt=""></a><a class="name" href="./">Timepie</a><div class="links"><a href="privacy.html">プライバシー</a><a href="support.html">サポート</a></div></nav>
+
+<h1>AI 連携の手順</h1>
+<p>Claude などの AI から、Timepie の月ごとの稼働明細を参照できるようになります。</p>
+
+<div class="copy lead">
+<div class="head"><span class="label">サーバーの URL</span><button type="button" data-copy="server-url" aria-live="polite" hidden>コピー</button></div>
+<pre id="server-url"><code>https://timepie-b009e.web.app/mcp</code></pre>
+</div>
+<p class="meta">Claude では、この URL をコネクタに追加してログインすると連携できます。API キーは不要です。</p>
+
+<div class="pc">
+<p><b>パソコンでの設定がおすすめです。</b>パソコンのブラウザーでこのページを開いてください。<br><code>pipo3944.github.io/timepie-site/ai.html</code></p>
+<button type="button" id="share" hidden>このページを共有</button>
+</div>
+
+<ul class="toc">
+<li><a href="#claude">Claude と連携する</a></li>
+<li><a href="#data">AI が参照できる情報</a></li>
+<li><a href="#api-key">API キーを使う</a></li>
+<li><a href="#rest">プログラムから取得する</a></li>
+<li><a href="#revoke">連携を解除する</a></li>
+<li><a href="#help">困ったときは</a></li>
+</ul>
+
+<h2 id="before">はじめる前に</h2>
+<ul>
+<li>AI 連携を利用するには、Timepie Pro（買い切り）が必要です。</li>
+<li>iPhone の Timepie で［設定］›［クラウドとバックアップ］を開き、クラウドへの保存をオンにしてください。AI が参照するのは、クラウドに同期済みの記録です。</li>
+</ul>
+
+<h2 id="claude">Claude と連携する</h2>
+<ol>
+<li>パソコンで <a href="https://claude.ai/customize/connectors">Claude のコネクタのページ</a>を開き、［追加］›［カスタムコネクタを追加］を選びます。</li>
+<li>上の「サーバーの URL」を貼り付けて、［続行］を押します。名前の入力欄が表示されたら、「Timepie」と入力します。</li>
+<li>サインイン方法は「OAuth」または「今すぐサインイン」を選びます。ほかの項目も含めて、自動で選ばれている場合は、そのままで構いません。</li>
+<li>［追加］を押します。［接続］が表示されたら、続けて押します。</li>
+<li>Timepie のページが開いたら［Apple でサインイン］を押し、iPhone の Timepie と同じ Apple Account でログインします。</li>
+<li>参照できる情報を確認して、［許可する］を押します。Claude の画面に戻ったら完了です。</li>
+</ol>
+<p class="meta">Claude の画面の表記は、2026年12月時点の <a href="https://support.claude.com/ja/articles/11175166">Claude のヘルプ</a>に基づいています。実際の画面と異なる場合は、ヘルプをご確認ください。</p>
+
+<h3>チャットで使う</h3>
+<p>Claude のチャットで、入力欄の［+］›［コネクタ］から Timepie をオンにして、質問します。Timepie のツールを使用してよいか確認されたら、許可してください。</p>
+<ul>
+<li>「Timepie で先月の明細を見せて」</li>
+<li>「先月の稼働時間を、クライアントごとにまとめて」</li>
+</ul>
+<p>使わないときは、同じメニューでオフにできます。</p>
+
+<h3>Claude のプランについて</h3>
+<ul>
+<li>無料プランで追加できるカスタムコネクタは、1つまでです。</li>
+<li>Team・Enterprise プランでは、カスタムコネクタを追加できる人が、組織のオーナーなどに限られています。個人のプランでの利用をおすすめします。</li>
+<li>パソコンで追加したコネクタは、同じ Claude アカウントでログインした iPhone の Claude アプリでも使えます。</li>
+</ul>
+
+<h2 id="data">AI が参照できる情報</h2>
+<ul>
+<li>今月と過去3か月の稼働明細（開始時刻・終了時刻・休憩・稼働時間・時給・金額）</li>
+<li>クライアント名・宛名・敬称</li>
+<li>発行者情報（参照の方法によって異なります）
+<ul>
+<li>AI のコネクタ（MCP）で参照する場合：氏名または屋号・住所・メールアドレス。発行者情報を使う作業を AI に依頼した場合に共有されます。登録番号は共有されません</li>
+<li>REST API で取得する場合：氏名または屋号・住所・メールアドレス・登録番号。毎回共有されます</li>
+</ul>
+</li>
+<li>記録のタイムゾーン、丸め設定、消費税の設定</li>
+<li>計測中の記録や、確認・修正が必要な記録の日時</li>
+<li>明細を出力した日時と金額</li>
+<li>明細を前回取得した日時と合計金額、クラウドの記録の最終更新日時</li>
+</ul>
+<p>メモは共有されません。AI が Timepie の記録を変更することもありません。</p>
+<p>共有した情報は、連携した AI の提供元（海外の事業者を含む）のプライバシーポリシーに基づいて取り扱われます。</p>
+<div class="note">
+<p>AI の回答には、誤りが含まれることがあります。請求の前に、Timepie の［レポート］に表示される金額と一致しているかご確認ください。</p>
+</div>
+<p>明細を取得できるのは、すべての連携を合わせて1日30回までです。回数は毎日午前9時（日本時間）にリセットされます。</p>
+
+<h2 id="api-key">API キーを使う</h2>
+<p>ログインでの連携に対応していない AI や、自作のプログラムから使う方法です。ブラウザーやアプリの Claude では必要ありません。</p>
+
+<h3>API キーを発行する</h3>
+<ol>
+<li>iPhone の Timepie で［設定］›［AI 連携］を開き、［API キーを発行］を押します。</li>
+<li>内容を確認して［発行］を押し、表示された API キーをコピーします。API キーはあとから表示できません。</li>
+</ol>
+<ul>
+<li>有効期限は、発行日から1年です。</li>
+<li>使える API キーは1つだけです。再発行すると、以前のキーは無効になります。</li>
+<li>コピーした API キーは、10分たつと iPhone のクリップボードから消えます。</li>
+</ul>
+<div class="note">
+<p>API キーがあれば、誰でも明細を参照できます。パスワードと同じように管理してください。</p>
+<ul>
+<li>漏れたおそれがあるときは、［キーを再発行］を押してください。以前のキーはすぐに使えなくなります。</li>
+<li>チームで使う AI に設定すると、メンバー全員が参照できます。</li>
+<li>API キーは URL に含めないでください。URL に含めて送信すると、安全のため API キー自体が無効になり、再発行が必要になります。</li>
+</ul>
+</div>
+
+<h3>MCP に対応した AI に設定する</h3>
+<p>AI の設定画面で、次のとおり入力します。</p>
+<div class="scroll"><table>
+<tr><th scope="col">項目</th><th scope="col">入力する内容</th></tr>
+<tr><td>サーバーの URL</td><td><code>https://timepie-b009e.web.app/mcp</code></td></tr>
+<tr><td>ヘッダーの名前</td><td><code>x-api-key</code></td></tr>
+<tr><td>ヘッダーの値</td><td>API キー（<code>tpk_••••••••</code>）</td></tr>
+</table></div>
+<p><code>x-api-key</code> を設定できない場合は、<code>Authorization</code> ヘッダーに <code>Bearer tpk_••••••••</code> と設定してください。</p>
+
+<h3>Claude Code で使う</h3>
+<p>Claude Code に Claude アカウントでログインしている場合は、「<a href="#claude">Claude と連携する</a>」の手順で追加した Timepie をそのまま使えます。API キーは不要です。Timepie が表示されないときは、Claude Code で <code>/status</code> を実行し、ログイン方法をご確認ください。</p>
+<p>Claude Code を API の従量課金で利用している場合などは、API キーを使って追加してください。ターミナルで次のコマンドを実行したら、API キーを貼り付けて return キーを押します（貼り付けた API キーは、画面に表示されません）。</p>
+<div class="copy">
+<div class="head"><span class="label">ターミナル</span><button type="button" data-copy="claude-code" aria-live="polite" hidden>コピー</button></div>
+<pre id="claude-code"><code>read -rs TIMEPIE_API_KEY &amp;&amp; printf '{"type":"http","url":"https://timepie-b009e.web.app/mcp","headers":{"x-api-key":"%s"}}' "$TIMEPIE_API_KEY" | claude mcp add-json --scope user timepie -</code></pre>
+</div>
+<p class="meta">Claude Code 2.1.327 以降が必要です。API キーは Claude Code の設定ファイルに保存されます。API キーを再発行したときは、<code>claude mcp remove --scope user timepie</code> を実行してから、もう一度追加してください。</p>
+
+<h2 id="rest">プログラムから取得する</h2>
+<p>自作のプログラムや、定期実行の処理からは、REST API で取得できます。URL は、アプリに表示されるサーバーの URL（末尾が <code>/mcp</code>）とは異なります。</p>
+<div class="copy">
+<div class="head"><span class="label">REST API の URL</span><button type="button" data-copy="rest-url" aria-live="polite" hidden>コピー</button></div>
+<pre id="rest-url"><code>https://timepie-b009e.web.app/v1/statements/{yyyy-mm}</code></pre>
+</div>
+<p><code>{yyyy-mm}</code> には、取得する月を <code data-last-month>2026-11</code> のように指定します。取得できるのは、日本時間の今月と過去3か月です。</p>
+<p>ターミナルでは、次のように確認できます。コマンドを実行したら、API キーを貼り付けて return キーを押します（貼り付けた API キーは、画面に表示されません）。</p>
+<div class="copy">
+<div class="head"><span class="label">ターミナル</span><button type="button" data-copy="curl" aria-live="polite" hidden>コピー</button></div>
+<pre id="curl"><code>read -rs TIMEPIE_API_KEY &amp;&amp; printf 'x-api-key: %s\n' "$TIMEPIE_API_KEY" | curl -sS --header @- https://timepie-b009e.web.app/v1/statements/<span data-last-month>2026-11</span></code></pre>
+</div>
+<p>応答の項目は、<a href="openapi.json">OpenAPI の定義ファイル</a>（OpenAPI 3.1・JSON 形式）で確認できます。</p>
+
+<h3>明細の読み方</h3>
+<ul>
+<li>請求に使えるかどうかは、<code>status</code> で判定します。<code>ready</code> は使えます。<code>notReady</code> は、月が終わっていない、確認が必要な記録があるなどの理由で、まだ使えません。</li>
+<li><code>status</code> は、月全体とクライアントごと（<code>clients[]</code>）にあります。<code>notReady</code> のクライアントは、金額（<code>amounts</code>）と記録（<code>lines</code>）が <code>null</code> になります。</li>
+<li>金額は円の整数です。端数処理によるずれを防ぐため、時間と時給から計算し直さず、<code>amounts</code>・<code>totals</code> の値をそのまま使ってください。</li>
+</ul>
+
+<h3><code>notReady</code> の理由</h3>
+<p>クライアントごとの理由は <code>clients[].reasons</code> に、月全体の理由は <code>monthReasons</code> に入ります。月全体の理由は、各クライアントの <code>reasons</code> にも入ります。どうすればよいかは、<code>message</code> に日本語で書かれています。</p>
+<div class="scroll"><table id="reasons">
+<tr><th scope="col">code</th><th scope="col">理由</th></tr>
+<tr><td><code>month_not_ended</code></td><td>月が終わっていない</td></tr>
+<tr><td><code>running</code></td><td>計測中の記録がある</td></tr>
+<tr><td><code>needs_review</code></td><td>確認が必要な記録がある</td></tr>
+<tr><td><code>blocking_issue</code></td><td>時給の設定漏れや、時刻の誤りがある</td></tr>
+<tr><td><code>changed_since_export</code></td><td>Timepie で明細を出力したあとに、金額が変わった、または記録がなくなった</td></tr>
+<tr><td><code>unreadable_documents</code></td><td>クラウド上に、読み込めない記録がある</td></tr>
+<tr><td><code>amount_out_of_range</code></td><td>金額が大きすぎて計算できない</td></tr>
+</table></div>
+<p>理由の種類は、今後増えることがあります。記載のない <code>code</code> も、<code>notReady</code> の理由として扱ってください。</p>
+
+<h3>エラー</h3>
+<p>エラーは <code>application/problem+json</code> 形式で返ります。種類は <code>code</code> で判定してください。<code>detail</code> には、対処方法が日本語で入ります。<code>detail</code> がないときは、<code>title</code> をご確認ください。</p>
+<div class="scroll"><table id="errors">
+<tr><th scope="col">code</th><th scope="col">内容と対処方法</th></tr>
+<tr><td><code>invalid_credential</code><span class="status">401</span></td><td>API キーが設定されていないか、正しくありません。</td></tr>
+<tr><td><code>credential_expired</code><span class="status">401</span></td><td>API キーの有効期限が切れています。アプリで再発行してください。</td></tr>
+<tr><td><code>credential_revoked</code><span class="status">401</span></td><td>この API キーは無効になっています。アプリで再発行してください。</td></tr>
+<tr><td><code>account_deleted</code><span class="status">401</span></td><td>Timepie のアカウントが削除されています。</td></tr>
+<tr><td><code>pro_required</code><span class="status">403</span></td><td>Timepie Pro の購入を確認できません。アプリの［設定］›［AI 連携］を開くと、購入状況が更新されます。</td></tr>
+<tr><td><code>invalid_month</code><span class="status">400</span></td><td>月の指定が正しくありません。</td></tr>
+<tr><td><code>month_out_of_range</code><span class="status">400</span></td><td>取得できる範囲外の月です。取得できる月は <code>availableMonths</code> に入ります。</td></tr>
+<tr><td><code>no_cloud_data</code><span class="status">400</span></td><td>クラウドに保存された記録がありません。</td></tr>
+<tr><td><code>update_required</code><span class="status">400</span></td><td>新しいバージョンの Timepie で保存された記録に、サーバーがまだ対応していません。時間をおいてお試しください。</td></tr>
+<tr><td><code>data_too_large</code><span class="status">400</span></td><td>記録が多すぎて計算できません。お問い合わせください。</td></tr>
+<tr><td><code>rate_limited</code><span class="status">429</span></td><td>1日の取得回数の上限に達しました。午前9時（日本時間）以降にお試しください。</td></tr>
+<tr><td><code>service_unavailable</code><span class="status">503</span></td><td>一時的に利用できません。<code>Retry-After</code> の秒数だけ待ってから、1回だけ再試行してください。</td></tr>
+<tr><td><code>internal_error</code><span class="status">500</span></td><td>サーバーで問題が発生しました。お問い合わせください。</td></tr>
+</table></div>
+<p>混み合っているときなどは、<code>code</code> のないエラー（429・500 など）が返ることがあります。時間をおいてお試しください。</p>
+<p><code>service_unavailable</code> など、明細の計算に失敗した場合も1日30回の回数に含まれます。自動で何度も再試行しないようにしてください。</p>
+
+<h3>エージェントへの説明文</h3>
+<p>自分で動かしている AI エージェントから使うときは、次の文をそのまま指示に加えてください。API キーは、環境変数 <code>TIMEPIE_API_KEY</code> に設定します。</p>
+<div class="copy long">
+<div class="head"><span class="label">エージェントへの説明文</span><button type="button" data-copy="agent" aria-live="polite" hidden>コピー</button></div>
+<pre id="agent" tabindex="0"><code>Timepie（フリーランス向けの稼働時間の記録アプリ）から、1か月分の稼働明細を取得できます。
+
+■ 取得方法
+・GET https://timepie-b009e.web.app/v1/statements/{yyyy-mm}（例：2026年11月なら 2026-11）
+・x-api-key ヘッダーに API キーを入れる。API キーは環境変数 TIMEPIE_API_KEY から読み、URL・ログ・回答には書かない。
+・取得できるのは、日本時間の今月と過去3か月。1日30回まで（計算に失敗した場合も含む）。
+・応答の項目：https://pipo3944.github.io/timepie-site/openapi.json
+
+■ 明細の読み方
+・取得できるのは、クライアントごとの金額、記録（開始・終了・休憩・時間・時給）、宛名・敬称、発行者情報（氏名または屋号・住所・メールアドレス・登録番号）。
+・clients[].status が ready のクライアントだけを請求に使う。
+・notReady のクライアントは、まだ請求に使わない。金額（amounts）と記録（lines）は null になる。reasons[].message を利用者にそのまま伝える。openapi.json に記載のない code の理由も、同じように扱う。
+・月全体の理由は monthReasons にある。clients が空の月は、理由が monthReasons にしかない。
+・金額は円の整数。計算し直さず、amounts と totals の値をそのまま使う。
+・理由が changed_since_export のときは、出力したときの金額と今の金額の2つがあっても、message の案内を優先する。どちらの金額で請求するかを選ぶ内容の message のときだけ、利用者に確認する。出力済みの明細を請求に使わないよう書かれているときは、その明細で請求しない。
+・changedSinceLastFetch が true のときは、同じ API キーで前回取得したときから、月の合計か、その内訳（小計・消費税）が変わっている。lastFetch の金額と今の金額を伝え、どちらを使うかを利用者に確認する。
+・notIncluded に記載された項目（振込先・支払期日・請求書番号・件名など）は、明細に含まれない。必要なら利用者に確認する。
+・請求の前に、Timepie の［レポート］に表示される金額と一致しているか確認するよう、利用者に伝える。
+
+■ エラー
+・種類は code で判定し、detail（なければ title）を利用者に伝える。
+・service_unavailable：Retry-After の秒数だけ待ち、1回だけ再試行する。
+・rate_limited：午前9時（日本時間）まで取得しない。
+・invalid_month、month_out_of_range：月の指定を修正して取得する。取得できる月は availableMonths にある。
+・code のないエラー（429・500 など）：混み合っている可能性がある。続けて再試行せず、時間をおいて取得する。
+・それ以外の code：再試行しない。</code></pre>
+</div>
+
+<h2 id="revoke">連携を解除する</h2>
+<p>iPhone の Timepie で［設定］›［AI 連携］を開き、次の操作をします。解除すると、すぐに参照できなくなります。</p>
+<ul>
+<li>AI との連携を解除する：連携中の AI の［解除］を押します。</li>
+<li>API キーを無効にする：［すべての連携を解除］を押します。連携中の AI がある場合は、その連携も解除されます。新しいキーに切り替えるときは、［キーを再発行］を押します。</li>
+</ul>
+<p>AI に共有済みの情報は、Timepie からは削除できません。AI のサービス側で削除してください。</p>
+<p>ログインで連携した AI の有効期限は、連携した日から1年です。期限が切れたときや、90日以上使わなかったときは、もう一度連携してください。</p>
+<p>Timepie Pro の返金を受けた場合は、iPhone の Timepie を開いて購入状況が更新されると、AI からの参照も停止します。すぐに停止したいときや、アプリを削除するときは、先に［すべての連携を解除］を押してください。</p>
+
+<h2 id="help">困ったときは</h2>
+<details><summary>「Timepie Pro の購入を確認できませんでした」と表示される</summary>
+<p>iPhone の Timepie で［設定］›［AI 連携］を開くと、購入状況が更新されます。そのあと、もう一度連携してください。</p></details>
+<details><summary>「クラウドに保存された記録がありません」と表示される</summary>
+<p>iPhone の Timepie と同じ Apple Account でログインしているかご確認ください。同じアカウントの場合は、［設定］›［クラウドとバックアップ］で、クラウドへの保存をオンにしてください。</p></details>
+<details><summary>「まだ請求に使えません」と表示される</summary>
+<p>月が終わっていない場合や、確認が必要な記録がある場合などに表示されます。AI の回答に含まれる案内に沿って Timepie で記録を修正し、同期が終わってから、もう一度お試しください。</p></details>
+<details><summary>最近の記録が反映されない</summary>
+<p>AI が参照するのは、クラウドに同期済みの記録です。Timepie を開いて同期が終わってから、もう一度お試しください。</p></details>
+<details><summary>「この購入は、別のアカウントの AI 連携で使用されています」と表示される</summary>
+<p>AI 連携は、Timepie Pro の購入1件につき、1つのアカウントで利用できます。以前のアカウントでログインし直してください。Apple Account を変更したなどの理由で以前のアカウントにログインできない場合は、下記のメールアドレスまでご連絡ください。1件ずつ確認して対応します。</p></details>
+
+<h2 id="contact">お問い合わせ</h2>
+<div class="box"><p>メール：<a href="mailto:timepie.app@gmail.com">timepie.app@gmail.com</a></p><p class="meta">お使いの AI の名前と、画面に表示されたメッセージを添えていただけると、早くお答えできます。API キーは送らないでください。</p></div>
+
+<footer><span>© 2026 Timepie 開発者</span><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a><a href="support.html">サポート</a></footer>
+</div></body></html>
